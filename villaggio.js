@@ -3220,17 +3220,27 @@ function creaPosta({ onEsci, onSpedisci, modifica, lettere, destinatario = '', l
         foglio.append(titolo, testo, firma, spedisci, stato);
     };
 
-    // Sugli schermi larghi la stanza si vede intera, come le altre, con il foglio sotto la scritta «Posta per il Polo Nord».
-    // Se lì sotto il foglio non ci sta (telefono), la stanza resta com'era: ingrandita, con il foglio al centro.
+    // Sugli schermi larghi la stanza si vede intera, come le altre, con il foglio sotto la scritta «Posta per il Polo Nord»
+    // e stretto quanto serve per non coprire il fumetto dell'elfo. L'elenco delle letterine (chi prepara), se è lungo, si scorre.
+    // Se lì il foglio non ci sta (telefono), la stanza resta com'era: ingrandita, con il foglio al centro.
     const adattaPosta = () => {
         if (nodo.hidden) return;
         svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
-        foglio.style.top = '';
+        foglio.style.top = foglio.style.width = foglio.style.maxHeight = '';
         const stanza = nodo.getBoundingClientRect();
+        const larghezza = Math.floor(2 * (fumettoElfo.getBoundingClientRect().left - (stanza.left + stanza.width / 2)) - 24);
+        if (larghezza >= 320 && foglio.offsetWidth > larghezza) foglio.style.width = `${larghezza}px`;
         const cima = insegnaPosta.getBoundingClientRect().bottom - stanza.top + 10;
-        const ciSta = nodo.clientWidth >= nodo.clientHeight && foglio.offsetHeight <= stanza.height - cima - 12;
-        if (ciSta) foglio.style.top = `${Math.round(cima + foglio.offsetHeight / 2)}px`;
-        else svg.setAttribute('preserveAspectRatio', 'xMidYMid slice');
+        const spazio = Math.floor(stanza.height - cima - 12);
+        const elenco = Boolean(foglio.querySelector('.elenco-letterine'));
+        const ciSta = nodo.clientWidth >= nodo.clientHeight && larghezza >= 320 && (foglio.offsetHeight <= spazio || (elenco && spazio >= 200));
+        if (ciSta) {
+            if (foglio.offsetHeight > spazio) foglio.style.maxHeight = `${spazio}px`;
+            foglio.style.top = `${Math.round(cima + foglio.offsetHeight / 2)}px`;
+        } else {
+            foglio.style.width = '';
+            svg.setAttribute('preserveAspectRatio', 'xMidYMid slice');
+        }
     };
     const osservaPosta = new ResizeObserver(adattaPosta);
     osservaPosta.observe(nodo);
