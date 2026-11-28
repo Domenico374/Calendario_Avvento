@@ -2806,6 +2806,18 @@ function creaPalaghiaccio({ onEsci, perBambini = false }) {
     const scritta = el('g', {}, svg);
     el('rect', { x: 540, y: 60, width: 520, height: 70, rx: 14, fill: '#c0392b', stroke: '#e8c766', 'stroke-width': 4 }, scritta);
     el('text', { x: 800, y: 108, 'text-anchor': 'middle', 'font-size': 38, 'font-weight': 'bold', 'letter-spacing': 3, 'font-family': 'Georgia, serif', fill: '#fffaf0' }, scritta).textContent = '⛸ PALAGHIACCIO ⛸';
+    // Le luci del balletto (solo per i grandi): la sala si abbassa di luce e resta un cerchio di luce sulle ballerine.
+    // Si accendono con la classe in-balletto, che si toglie con «Ferma», alla fine del balletto e uscendo.
+    if (!perBambini) {
+        const ombra = el('radialGradient', { id: 'buio-balletto', gradientUnits: 'userSpaceOnUse', cx: 800, cy: 560, r: 420, gradientTransform: 'translate(800 560) scale(1 0.55) translate(-800 -560)' }, defs);
+        el('stop', { offset: '0%', 'stop-color': '#0a0e28', 'stop-opacity': 0 }, ombra);
+        el('stop', { offset: '60%', 'stop-color': '#0a0e28', 'stop-opacity': 0 }, ombra);
+        el('stop', { offset: '100%', 'stop-color': '#0a0e28', 'stop-opacity': 0.55 }, ombra);
+        const buio = el('g', { class: 'buio-balletto', 'pointer-events': 'none' }, svg);
+        el('rect', { x: -1400, y: -600, width: 4400, height: 2100, fill: 'url(#buio-balletto)' }, buio);
+        // L'occhio di bue che scende dall'alto sulle ballerine
+        el('path', { d: 'M770 0 L560 640 Q800 700 1040 640 L830 0 Z', fill: 'url(#faro-pista)', opacity: 0.6 }, buio);
+    }
 
     // Animazione e musica solo mentre si è dentro
     let ferma = null, giro = null, inizio = 0;
@@ -2847,12 +2859,15 @@ function creaPalaghiaccio({ onEsci, perBambini = false }) {
         sceltaBalletto.textContent = '🩰 Scegli il balletto';
     }
     function avviaBalletto(quale) {
+        // Per i grandi: scelto il balletto dal menu, il fuoco passa a «Ferma il balletto» (così Esc fa ancora uscire)
+        const dalMenu = !perBambini && menuBalletto.contains(document.activeElement);
         menuBalletto.hidden = true;
         fermaIlBalletto();
         spegni();
         balletto = quale;
         nodo.classList.add('in-balletto');
         sceltaBalletto.textContent = '⏹ Ferma il balletto';
+        if (dalMenu) sceltaBalletto.focus({ preventScroll: true });
         const finito = () => {
             if (balletto !== quale) return;
             fermaIlBalletto();
