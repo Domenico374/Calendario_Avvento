@@ -2806,6 +2806,11 @@ function creaPalaghiaccio({ onEsci, perBambini = false }) {
     const ballerine = Array.from({ length: 5 }, (_, i) => ({ ...disegnaBallerina(i), fase: (i / 5) * Math.PI * 2 }));
     ballerine.forEach(b => pista.append(b.posto));
     let tempoBallo = 0, ultimoBallo = 0, balletto = null;
+    // Sui dispositivi che si usano col dito il palaghiaccio si alleggerisce, senza cambiare l'aspetto:
+    // le figure si rimettono in fila solo quando l'ordine cambia davvero, e durante il balletto
+    // le pattinatrici (già uscite dalla pista, invisibili) restano ferme
+    const alDito = matchMedia('(pointer: coarse)').matches;
+    let pattinatriciFermeDa = Infinity;
     const disponiBallerine = () => {
         const t = tempoBallo;
         for (const [i, b] of ballerine.entries()) {
@@ -2823,7 +2828,8 @@ function creaPalaghiaccio({ onEsci, perBambini = false }) {
         }
     };
     const disponi = t => {
-        for (const [i, f] of figure.entries()) {
+        const ferme = alDito && balletto && performance.now() >= pattinatriciFermeDa;
+        if (!ferme) for (const [i, f] of figure.entries()) {
             const a = f.fase + t * f.velocita * 1.3;
             const raggio = f.piccolo ? 0.82 : 1;
             const x = 800 + Math.cos(a) * 560 * raggio, y = 650 + Math.sin(a) * 150 * raggio;
@@ -2832,9 +2838,9 @@ function creaPalaghiaccio({ onEsci, perBambini = false }) {
             giraFigura(f.nodo, x + Math.sin(t * 3 + i) * 3 * verso, y, k, verso);
         }
         disponiBallerine();
-        [...pista.children]
-            .sort((p1, p2) => p1.transform.baseVal.consolidate().matrix.f - p2.transform.baseVal.consolidate().matrix.f)
-            .forEach(n => pista.append(n));
+        const inFila = [...pista.children]
+            .sort((p1, p2) => p1.transform.baseVal.consolidate().matrix.f - p2.transform.baseVal.consolidate().matrix.f);
+        if (!alDito || inFila.some((n, i) => n !== pista.children[i])) inFila.forEach(n => pista.append(n));
     };
     disponi(0);
     // La balaustra davanti
@@ -2890,6 +2896,8 @@ function creaPalaghiaccio({ onEsci, perBambini = false }) {
         fermaIlBalletto();
         spegni();
         balletto = quale;
+        // Le pattinatrici escono dalla pista in 0,8 secondi: poi, sui dispositivi col dito, restano ferme
+        pattinatriciFermeDa = performance.now() + 1000;
         nodo.classList.add('in-balletto');
         sceltaBalletto.textContent = '⏹ Ferma il balletto';
         if (dalMenu) sceltaBalletto.focus({ preventScroll: true });
