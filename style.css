@@ -2655,16 +2655,6 @@ body::before {
 @media (prefers-reduced-motion: reduce) {
     .scena .pista .pattinatore-pista { transition: none; }
 }
-/* Le luci del balletto (solo per i grandi): la sala si abbassa e resta la luce sulle ballerine */
-/* Senza balletto il buio non c'è proprio (la pista resta identica); con il balletto entra ed esce in dissolvenza */
-.scena .pista .buio-balletto { display: none; opacity: 0; transition: opacity 1.2s ease, display 1.2s allow-discrete; }
-.scena .pista.in-balletto .buio-balletto { display: inline; opacity: 1; }
-@starting-style {
-    .scena .pista.in-balletto .buio-balletto { opacity: 0; }
-}
-@media (prefers-reduced-motion: reduce) {
-    .scena .pista .buio-balletto { transition: none; }
-}
 
 /* ---- Il mercato di Natale: la grande casa, il salone con le casette e la casetta degli abiti ---- */
 .scena .mercato-coperto { cursor: pointer; }
