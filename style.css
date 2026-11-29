@@ -2674,8 +2674,29 @@ body::before {
 .scena .parco-dentro .saltella > * { animation: saltella-animale 0.5s ease-out 2; }
 @keyframes saltella-animale { 0%, 100% { translate: 0 0; } 50% { translate: 0 -18px; } }
 .scena .parco-dentro .corpo-pinguino { transform-box: fill-box; transform-origin: 50% 100%; }
+/* Le scritte del parco sono testo vero sopra il disegno: si leggono su ogni schermo e non bloccano i tocchi */
+.scena .parco-dentro .invito-parco {
+    position: absolute; left: 12px; right: 12px; margin: 0; transform: translateY(-50%);
+    text-align: center; font-family: Georgia, serif; font-style: italic; font-weight: bold; line-height: 1.2;
+    color: #ffe9a8; text-shadow: 0 1px 3px rgba(13, 22, 64, 0.9); pointer-events: none;
+}
+.scena .parco-dentro .fumetto-parco {
+    position: absolute; z-index: 2; box-sizing: border-box; max-width: calc(100% - 24px); padding: 0.6em 0.85em 0.7em;
+    background: #fffaf0; border: 3px solid #c9a227; border-radius: 14px; box-shadow: 0 6px 16px rgba(13, 22, 64, 0.35);
+    font-family: Georgia, serif; color: #3b2a1a; line-height: 1.35; pointer-events: none;
+}
+.scena .parco-dentro .fumetto-parco[hidden] { display: none; }
+.scena .parco-dentro .fumetto-parco::after {
+    content: ''; position: absolute; top: 100%; left: var(--coda, 50%); width: 18px; height: 18px; margin: -9px 0 0 -9px;
+    background: #fffaf0; border: solid #c9a227; border-width: 0 3px 3px 0; transform: rotate(45deg);
+}
+.scena .parco-dentro .fumetto-parco.senza-coda::after { display: none; }
+.scena .parco-dentro .fumetto-parco .nome-animale { display: block; margin-bottom: 0.15em; font-size: max(16px, 0.9em); color: #9b1d2a; }
+.scena .parco-dentro .fumetto-parco .frase-animale { margin: 0; }
+.scena .parco-dentro .fumetto-parco.compare { animation: fumetto 0.4s ease-out both; }
 @media (prefers-reduced-motion: reduce) {
     .scena .parco-dentro .corpo-orso, .scena .parco-dentro .saluta-orso .testa-orso, .scena .parco-dentro .saltella > * { animation: none; }
+    .scena .parco-dentro .fumetto-parco.compare { animation: none; }
 }
 
 /* ---- Il laghetto dei pattinatori si tocca ---- */

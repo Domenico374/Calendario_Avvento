@@ -1930,7 +1930,8 @@ function creaParco({ onEsci, onTocco }) {
     // L'insegna
     el('rect', { x: 560, y: 40, width: 480, height: 66, rx: 12, fill: '#2d4f8a', stroke: '#e8c766', 'stroke-width': 5 }, svg);
     el('text', { x: 800, y: 84, 'text-anchor': 'middle', 'font-size': 32, 'font-weight': 'bold', 'letter-spacing': 2, 'font-family': 'Georgia, serif', fill: '#fffaf0' }, svg).textContent = 'PARCO DEL POLO NORD';
-    el('text', { class: 'invito', x: 800, y: 146, 'text-anchor': 'middle', 'font-size': 28, 'font-style': 'italic', 'font-weight': 'bold', 'font-family': 'Georgia, serif', fill: '#ffe9a8' }, svg).textContent = 'Tocca gli animali per salutarli';
+    const invitoDisegnato = el('text', { class: 'invito', x: 800, y: 146, 'text-anchor': 'middle', 'font-size': 28, 'font-style': 'italic', 'font-weight': 'bold', 'font-family': 'Georgia, serif', fill: '#ffe9a8' }, svg);
+    invitoDisegnato.textContent = 'Tocca gli animali per salutarli';
 
     // Gli animali: le renne in fondo, gli orsi a sinistra, i pinguini sullo scivolo e in riva al lago
     disegnaRenna(terra, 640, 560, 0.85, {});
@@ -1942,29 +1943,65 @@ function creaParco({ onEsci, onTocco }) {
     const cucciolo = disegnaOrso(terra, 560, 800, 0.6);
     const pinguini = [[1420, 590, 1.05], [1150, 760, 1.15], [1250, 790, 1.25], [1030, 820, 1.1]].map(([px, py, k]) => ({ g: disegnaPinguino(terra, px, py, k), px, py, k }));
 
-    // Il fumetto, uno alla volta, sopra l'animale toccato
-    let fumetto = null, timer = null;
+    // Il fumetto, uno alla volta, sopra l'animale toccato: un riquadro di testo vero (non disegnato),
+    // così si legge su ogni schermo (almeno 16 px) e non impedisce di toccare gli altri animali.
+    // Il riquadro e la scritta «Tocca gli animali» nascono la prima volta che si entra (i bambini qui non entrano mai).
+    let fumetto = null, invito = null, timer = null, puntoFumetto = null;
     const contatori = {};
-    function parla(chi, ax, ay) {
-        ay -= 90;
+    const scala = () => svg.getScreenCTM()?.a || 1;
+    function preparaScritte() {
+        if (fumetto) return;
+        fumetto = Object.assign(document.createElement('div'), { className: 'fumetto-parco', hidden: true });
+        fumetto.setAttribute('role', 'status');
+        fumetto.append(Object.assign(document.createElement('strong'), { className: 'nome-animale' }), Object.assign(document.createElement('p'), { className: 'frase-animale' }));
+        invito = Object.assign(document.createElement('p'), { className: 'invito-parco', textContent: invitoDisegnato.textContent });
+        invitoDisegnato.setAttribute('visibility', 'hidden');
+        nodo.append(invito, fumetto);
+        new ResizeObserver(adattaScritte).observe(nodo);
+    }
+    function adattaScritte() {
+        if (nodo.hidden || !invito) return;
+        const stanza = nodo.getBoundingClientRect(), k = scala();
+        // «Tocca gli animali» al suo posto sotto l'insegna, mai più piccola di 16 px
+        const r = invitoDisegnato.getBoundingClientRect();
+        invito.style.fontSize = `${Math.max(16, 28 * k).toFixed(1)}px`;
+        invito.style.top = `${Math.round(r.top + r.height / 2 - stanza.top)}px`;
+        if (fumetto.hidden || !puntoFumetto) return;
+        // Il riquadro sopra l'animale, sempre dentro lo schermo e sotto il bottone «Torna al villaggio»
+        fumetto.style.fontSize = `${Math.max(16, 22 * k).toFixed(1)}px`;
+        fumetto.style.width = `${Math.round(Math.min(stanza.width - 24, Math.max(280, 400 * k)))}px`;
+        const p = new DOMPoint(puntoFumetto[0], puntoFumetto[1]).matrixTransform(svg.getScreenCTM());
+        const x = p.x - stanza.left, y = p.y - stanza.top;
+        const w = fumetto.offsetWidth, h = fumetto.offsetHeight;
+        const sopra = esci.getBoundingClientRect().bottom - stanza.top + 8;
+        const left = Math.max(12, Math.min(stanza.width - w - 12, x - w / 2));
+        const top = Math.max(sopra, Math.min(stanza.height - h - 12, y - h - 16));
+        fumetto.style.left = `${Math.round(left)}px`;
+        fumetto.style.top = `${Math.round(top)}px`;
+        fumetto.style.setProperty('--coda', `${Math.round(Math.max(22, Math.min(w - 22, x - left)))}px`);
+        // La punta verso l'animale solo se il riquadro gli sta davvero sopra
+        fumetto.classList.toggle('senza-coda', top + h > y - 4);
+    }
+    function nascondiFumetto() {
         clearTimeout(timer);
-        fumetto?.remove();
+        if (fumetto) fumetto.hidden = true;
+        puntoFumetto = null;
+    }
+    function parla(chi, ax, ay) {
+        preparaScritte();
+        clearTimeout(timer);
         const lista = FRASI_PARCO[chi];
         const n = contatori[chi] = ((contatori[chi] ?? -1) + 1) % lista.length;
-        const righe = [];
-        lista[n].split(' ').forEach(parola => {
-            const ultima = righe[righe.length - 1];
-            if (ultima && (ultima + ' ' + parola).length <= 30) righe[righe.length - 1] = ultima + ' ' + parola;
-            else righe.push(parola);
-        });
-        const larghezza = 400, altezza = 50 + righe.length * 28;
-        const sx = Math.max(20, Math.min(1580 - larghezza, ax - larghezza / 2)), sy = Math.max(170, ay - altezza - 40);
-        fumetto = el('g', { class: 'fumetto-gatto', 'pointer-events': 'none' }, svg);
-        const coda = Math.max(sx + 30, Math.min(sx + larghezza - 30, ax));
-        el('path', { d: `M${sx + 14} ${sy} H${sx + larghezza - 14} q 14 0 14 14 V${sy + altezza - 14} q 0 14 -14 14 H${coda + 14} l-14 26 l-10 -26 H${sx + 14} q -14 0 -14 -14 V${sy + 14} q 0 -14 14 -14 Z`, fill: '#fffaf0', stroke: '#c9a227', 'stroke-width': 3 }, fumetto);
-        el('text', { x: sx + 18, y: sy + 28, 'font-size': 19, 'font-weight': 'bold', 'font-family': 'Georgia, serif', fill: '#9b1d2a' }, fumetto).textContent = NOMI_PARCO[chi];
-        righe.forEach((riga, i) => el('text', { x: sx + 18, y: sy + 56 + i * 28, 'font-size': 22, 'font-family': 'Georgia, serif', fill: '#3b2a1a' }, fumetto).textContent = riga);
-        timer = setTimeout(() => { fumetto?.remove(); fumetto = null; }, 8000);
+        fumetto.querySelector('.nome-animale').textContent = NOMI_PARCO[chi];
+        fumetto.querySelector('.frase-animale').textContent = lista[n];
+        // Il punto sopra l'animale, nel disegno (il paesaggio sta 90 più in alto)
+        puntoFumetto = [ax, ay - 90 - 30];
+        fumetto.hidden = false;
+        fumetto.classList.remove('compare');
+        void fumetto.offsetWidth;
+        fumetto.classList.add('compare');
+        adattaScritte();
+        timer = setTimeout(nascondiFumetto, 8000);
     }
     const muovi = (g, classe) => {
         g.classList.remove(classe);
@@ -2023,15 +2060,15 @@ function creaParco({ onEsci, onTocco }) {
         nodo,
         mostra() {
             nodo.hidden = false;
+            preparaScritte();
+            adattaScritte();
             requestAnimationFrame(() => {
                 nodo.classList.add('visibile');
                 esci.focus({ preventScroll: true });
             });
         },
         nascondi() {
-            clearTimeout(timer);
-            fumetto?.remove();
-            fumetto = null;
+            nascondiFumetto();
             nodo.classList.remove('visibile');
             nodo.hidden = true;
         }
